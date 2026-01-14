@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#000000" />
+    <title>SpiritThread Bible App</title>
+  <link rel="icon" type="image/x-icon" href="favicon.ico" />
+  <script defer src="renderer.js"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', sans-serif;
+      background-color: #000;
+      color: #ffd700;
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    #sidebar {
+      width: 250px;
+      background-color: #111;
+      padding: 1rem;
+      overflow-y: auto;
+      border-right: 2px solid #444;
+    }
+
+    #sidebar h2 {
+      margin-top: 0;
+      font-size: 1.2rem;
+      color: #ffd700;
+    }
+
+    .book {
+      cursor: pointer;
+      margin: 0.5rem 0;
+      padding: 0.3rem;
+      border-bottom: 1px solid #333;
+    }
+
+    .chapter {
+      display: inline-block;
+      margin: 0.2rem;
+      padding: 0.3rem 0.5rem;
+      background-color: #222;
+      border: 1px solid #444;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    #main {
+      flex: 1;
+      background: url('spiritpic.png') center center no-repeat;
+      background-size: cover;
+      padding: 1rem;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    #search-bar {
+      width: 60%;
+      padding: 0.5rem;
+      font-size: 1rem;
+      margin: 0 auto 1rem auto;
+      display: block;
+      border: 1px solid #ffd700;
+      background-color: #111;
+      color: #ffd700;
+      text-align: center;
+    }
+
+    #controls {
+      text-align: center;
+      margin-bottom: 1rem;
+    }
+
+    #chapter-content {
+      white-space: pre-wrap;
+      line-height: 1.6;
+      font-size: 1.1rem;
+      background-color: rgba(0, 0, 0, 0.7);
+      padding: 1rem;
+      border-radius: 8px;
+    }
+
+    #notes-panel {
+      position: fixed;
+      top: 0;
+      right: -50vw;
+      width: 50vw;
+      height: 100%;
+      background-color: #111;
+      color: #ffd700;
+      border-left: 2px solid #444;
+      padding: 1rem;
+      overflow-y: auto;
+      transition: right 0.3s ease;
+      z-index: 10;
+    }
+
+    #notes-panel.open {
+      right: 0;
+    }
+
+    #notes-panel h2 {
+      margin-top: 0;
+    }
+
+    #notes-header span {
+      color: #ffd700;
+      cursor: pointer;
+      text-decoration: underline;
+      margin-right: 1rem;
+    }
+
+    .note-entry {
+      margin-bottom: 1rem;
+      background-color: #222;
+      padding: 0.5rem;
+      border: 1px solid #444;
+      border-radius: 4px;
+    }
+
+    .note-entry input,
+    .note-entry textarea {
+      width: 100%;
+      background-color: #000;
+      color: #ffd700;
+      border: 1px solid #444;
+      padding: 0.5rem;
+      font-size: 1rem;
+    }
+
+    .note-entry input {
+      margin-bottom: 0.5rem;
+    }
+
+    .note-entry textarea {
+      height: calc(100vh - 220px);
+      resize: vertical;
+    }
+
+    #notes-toggle {
+      display: inline-block;
+      margin: 0 auto;
+      padding: 0.5rem 1rem;
+      background-color: #222;
+      color: #ffd700;
+      border: 1px solid #444;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+
+    button {
+      background-color: #222;
+      color: #ffd700;
+      border: 1px solid #444;
+      padding: 0.5rem 1rem;
+      font-size: 1rem;
+      cursor: pointer;
+      margin-top: 0.5rem;
+    }
+
+    button:hover {
+      background-color: #333;
+    }
+  </style>
+</head>
+<body>
+  <div id="sidebar">
+    <h2>Books</h2>
+    <div id="book-list"></div>
+  </div>
+
+  <div id="main">
+    <input type="text" id="search-bar" placeholder="Search" />
+    <div id="controls">
+      <span id="notes-toggle">Notes</span>
+    </div>
+    <div id="chapter-content">Select a book and chapter to begin.</div>
+  </div>
+
+  <div id="notes-panel">
+  <h2>Notes</h2>
+
+  <!-- ✅ Header controls come first -->
+  <div id="notes-header" style="margin-bottom:1rem;">
+    <span id="close-notes">Close Notes</span>
+    <span id="saved-notes-tab">View Saved Notes</span>
+    <span id="new-note-tab">New Note</span>
+  </div>
+
+  <!-- ✅ Dropdown and display area come after header -->
+  <div id="notes-dropdown-container" style="margin-bottom:1rem; display:none;"></div>
+  <div id="note-display-area"></div>
+
+  <!-- Optional legacy list (can be reused for new notes) -->
+  <div id="notes-list"></div>
+</div>
+
+  <div id="note-modal" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%, -50%);
+    background:#111; border:2px solid #444; padding:1rem; z-index:10000; color:#ffd700; width:300px;">
+    <h3>Title this note:</h3>
+    <input id="note-title-input" type="text" style="width:100%; margin-bottom:0.5rem; background:#000; color:#ffd700; border:1px solid #444; padding:0.3rem;" />
+    <div style="text-align:right;">
+      <button id="note-save-btn">Save</button>
+      <button id="note-cancel-btn">Cancel</button>
+    </div>
+  </div>
+</body>
+</html>
